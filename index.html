@@ -122,7 +122,7 @@
         win: isWin,
         time: now
       });
- 
+  
       document.getElementById('tradeLogs').innerHTML = logs.slice(0, 6).map(l =>
         `<div class="log-item"><span>${l.time} • ${l.text}</span><strong class="${l.win ? 'pos' : 'neg'}">${l.val}</strong></div>`
       ).join('');
