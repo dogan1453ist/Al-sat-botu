@@ -1,1 +1,144 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Crypton AI Pro</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Crypton AI" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b0f19'/%3E%3Cpath d='M110 340 L200 250 L270 300 L402 150' stroke='%2310b981' stroke-width='36' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='402' cy='150' r='22' fill='%2310b981'/%3E%3C/svg%3E" />
+  <style>
+    :root { --bg: #0b0f19; --card: #131a2a; --border: #1f293d; --text: #f1f5f9; --muted: #94a3b8; --green: #10b981; --red: #ef4444; --blue: #3b82f6; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding: env(safe-area-inset-top, 20px) 16px 40px; max-width: 480px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 16px; border-bottom: 1px solid var(--border); }
+    .badge { background: rgba(16,185,129,0.15); color: var(--green); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; border: 1px solid rgba(16,185,129,0.3); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-top: 14px; }
+    .bal-label { font-size: 12px; color: var(--muted); }
+    .bal-val { font-size: 28px; font-weight: 800; margin: 4px 0; letter-spacing: -0.5px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .stat-box { background: rgba(255,255,255,0.03); padding: 10px; border-radius: 12px; }
+    .stat-title { font-size: 11px; color: var(--muted); }
+    .stat-num { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .btn { width: 100%; background: var(--blue); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; margin-top: 14px; cursor: pointer; }
+    .btn:active { opacity: 0.85; transform: scale(0.99); }
+    .coin-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .coin-row:last-child { border-bottom: none; }
+    .coin-sym { font-weight: 700; font-size: 15px; }
+    .coin-ind { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .sig-buy { color: var(--green); font-weight: 700; }
+    .sig-wait { color: var(--muted); }
+    .log-item { font-size: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; justify-content: space-between; }
+    .pos { color: var(--green); } .neg { color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div style="font-weight:800;font-size:17px;">Crypton AI Pro</div>
+      <div style="font-size:11px;color:var(--muted);">Spot • EMA / RSI(14) / MACD</div>
+    </div>
+    <span class="badge">● DEMO AKTİF</span>
+  </header>
+
+  <div class="card">
+    <div class="bal-label">Toplam Sanal Sermaye</div>
+    <div class="bal-val" id="totalBal">10,000.00 USDT</div>
+    <div class="grid-2">
+      <div class="stat-box">
+        <div class="stat-title">İşlem Başına Risk (%1)</div>
+        <div class="stat-num" id="riskAmt">100.00 USDT</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Toplam Kâr / Zarar</div>
+        <div class="stat-num pos" id="pnlVal">+0.00 USDT (%0.00)</div>
+      </div>
+    </div>
+    <button class="btn" onclick="triggerSignal()">⚡ Sinyal Tara & Kademeli Alım Tetikle</button>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Takip Edilen Pariteler (Spot)</div>
+    <div id="coinList"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Son Bot İşlemleri (Kademeli / SL / TP)</div>
+    <div id="tradeLogs"><div style="font-size:12px;color:var(--muted);padding:8px 0;">Henüz işlem açılmadı. Sinyal bekleniyor...</div></div>
+  </div>
+
+  <script>
+    let balance = 10000.00;
+    const initialBal = 10000.00;
+    const coins = [
+      { sym: 'BTC/USDT', price: 96420.00, rsi: 44, macd: 'Pozitif', ema: 'Üstünde' },
+      { sym: 'ETH/USDT', price: 3410.50, rsi: 39, macd: 'Kesişim', ema: 'Destek' },
+      { sym: 'SOL/USDT', price: 218.40, rsi: 32, macd: 'AL', ema: 'Üstünde' },
+      { sym: 'XRP/USDT', price: 2.42, rsi: 51, macd: 'Nötr', ema: 'Üstünde' },
+      { sym: 'ONDO/USDT', price: 1.68, rsi: 29, macd: 'AL', ema: 'Dönüş' }
+    ];
+    let logs = [];
+
+    function render() {
+      document.getElementById('totalBal').innerText = balance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' USDT';
+      document.getElementById('riskAmt').innerText = (balance * 0.01).toFixed(2) + ' USDT';
+      const pnl = balance - initialBal;
+      const pct = (pnl / initialBal) * 100;
+      const pnlEl = document.getElementById('pnlVal');
+      pnlEl.innerText = `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USDT (%${pct.toFixed(2)})`;
+      pnlEl.className = 'stat-num ' + (pnl >= 0 ? 'pos' : 'neg');
+
+      const listEl = document.getElementById('coinList');
+      listEl.innerHTML = coins.map(c => {
+        const isBuy = c.rsi < 35;
+        return `<div class="coin-row">
+          <div>
+            <div class="coin-sym">${c.sym}</div>
+            <div class="coin-ind">RSI: ${c.rsi} • MACD: ${c.macd} • EMA: ${c.ema}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700;">$${c.price < 10 ? c.price.toFixed(3) : c.price.toLocaleString()}</div>
+            <div class="coin-ind ${isBuy ? 'sig-buy' : 'sig-wait'}">${isBuy ? '● AL SİNYALİ' : 'İzleniyor'}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function triggerSignal() {
+      const target = coins[Math.floor(Math.random() * coins.length)];
+      const riskAmount = balance * 0.01;
+      const step1 = riskAmount * 0.5;
+      const isWin = Math.random() > 0.35;
+      const result = isWin ? (step1 * 0.18) : -(step1 * 0.08);
+      balance += result;
+
+      const now = new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+      logs.unshift({
+        text: `${target.sym} • 1. Kademe ($${step1.toFixed(1)}) → ${isWin ? 'Kâr Al (TP)' : 'Zarar Durdur (SL)'}`,
+        val: `${result >= 0 ? '+' : ''}${result.toFixed(2)} USDT`,
+        win: isWin,
+        time: now
+      });
+
+      document.getElementById('tradeLogs').innerHTML = logs.slice(0, 6).map(l =>
+        `<div class="log-item"><span>${l.time} • ${l.text}</span><strong class="${l.win ? 'pos' : 'neg'}">${l.val}</strong></div>`
+      ).join('');
+      render();
+    }
+
+    setInterval(() => {
+      coins.forEach(c => {
+        const chg = 1 + (Math.random() - 0.495) * 0.004;
+        c.price = +(c.price * chg).toFixed(c.price < 10 ? 3 : 2);
+        c.rsi = Math.min(75, Math.max(24, Math.round(c.rsi + (Math.random() - 0.5) * 4)));
+      });
+      render();
+    }, 2500);
+
+    render();
+  </script>
+</body>
+</html>
